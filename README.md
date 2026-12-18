@@ -24,7 +24,7 @@ VoteWise is a single, fast web app that walks a first-time voter through the who
 
 ## How Google services are used
 
-- **Gemini API (Google AI)** — the heart of the product. The Worker calls `generateContent` on `gemini-3.5-flash-lite` (configurable via `GEMINI_MODEL`) with:
+- **Gemini API (Google AI)** — the heart of the product. The Worker calls `generateContent` on the fast `gemini-3.5-flash-lite` (`GEMINI_MODEL`) and automatically falls back to `gemini-3.8-flash` (`GEMINI_FALLBACK_MODEL`) when the first model is overloaded, rate-limited or times out. Each call uses:
   - a **system instruction** that grounds the model in ECI procedure (forms, qualifying dates, accepted IDs, the three polling officers, EVM/VVPAT, NOTA, counting) and enforces strict nonpartisanship (no party/candidate opinions, no predictions, no invented election dates);
   - **structured output** (`responseMimeType: application/json` + `responseSchema`) so every answer is `{summary, steps[], tip, links[], followUps[]}` and renders as a clean, scannable card;
   - a **link whitelist**: Gemini can only choose from enum keys (`voters_portal`, `electoral_search`, `eci`, `helpline`, `know_your_candidate`); the browser maps them to real ECI URLs, so the model can never send users to a hallucinated or phishing link;

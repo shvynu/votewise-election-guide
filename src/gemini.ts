@@ -98,15 +98,32 @@ export function parseGeminiResponse(data: unknown): GuideAnswer | null {
   };
 }
 
-export async function askGemini(req: AskRequest, apiKey: string, model: string, fetchImpl: typeof fetch = fetch): Promise<GuideAnswer> {
-  const res = await fetchImpl(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-    body: JSON.stringify(buildGeminiRequest(req)),
-    signal: AbortSignal.timeout(25_000),
-  });
-  if (!res.ok) throw new Error(`Gemini responded ${res.status}`);
-  const answer = parseGeminiResponse(await res.json());
-  if (!answer) throw new Error("Gemini returned an unusable answer");
-  return answer;
+/**
+ * Asks each model in order and returns the first usable answer. A later model is only tried when
+ * the previous one is overloaded, rate-limited, timed out or returned an unusable answer.
+ */
+export async function askGemini(req: AskRequest, apiKey: string, models: string[], fetchImpl: typeof fetch = fetch): Promise<GuideAnswer> {
+  const body = JSON.stringify(buildGeminiRequest(req));
+  let lastError: unknown;
+  for (const model of models) {
+    try {
+      const res = await fetchImpl(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+        body,
+        signal: AbortSignal.timeout(20_000),
+      });
+      if (!res.ok) {
+        lastError = new Error(`Gemini ${model} responded ${res.status}`);
+        if (res.status === 429 || res.status >= 500) continue;
+        break;
+      }
+      const answer = parseGeminiResponse(await res.json());
+      if (answer) return answer;
+      lastError = new Error(`Gemini ${model} returned an unusable answer`);
+    } catch (err) {
+      lastError = err;
+    }
+  }
+  throw lastError ?? new Error("No Gemini model configured");
 }

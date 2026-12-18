@@ -45,9 +45,22 @@ describe("POST /api/ask", () => {
     expect((await handleAsk(ask({ question: "" }), env)).status).toBe(400);
   });
 
-  it("hides upstream errors from the client", async () => {
+  it("falls back to the second model when the first is overloaded", async () => {
+    const fetchMock = vi.fn(async (url: string) => (url.includes("primary") ? new Response("busy", { status: 503 }) : geminiOk()));
+    const res = await handleAsk(
+      ask({ question: "What is NOTA?" }),
+      { ...env, GEMINI_MODEL: "primary", GEMINI_FALLBACK_MODEL: "backup" },
+      fetchMock as unknown as typeof fetch,
+    );
+    expect(res.status).toBe(200);
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([expect.stringContaining("primary"), expect.stringContaining("backup")]);
+  });
+
+  it("does not retry on client errors and hides upstream errors from the client", async () => {
     const spy = vi.spyOn(console, "error").mockImplementation(() => {});
-    const res = await handleAsk(ask({ question: "hi" }), env, (async () => new Response("quota details", { status: 429 })) as typeof fetch);
+    const fetchMock = vi.fn(async () => new Response("quota details", { status: 400 }));
+    const res = await handleAsk(ask({ question: "hi" }), env, fetchMock as unknown as typeof fetch);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(res.status).toBe(502);
     expect(JSON.stringify(await res.json())).not.toContain("quota");
     spy.mockRestore();

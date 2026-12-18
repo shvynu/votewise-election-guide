@@ -7,9 +7,11 @@ export interface Env {
   ASSETS: Fetcher;
   GEMINI_API_KEY: string;
   GEMINI_MODEL?: string;
+  GEMINI_FALLBACK_MODEL?: string;
 }
 
 const DEFAULT_MODEL = "gemini-3.5-flash-lite";
+const DEFAULT_FALLBACK_MODEL = "gemini-3.8-flash";
 const limiter = new RateLimiter(12, 60_000);
 
 const SECURITY_HEADERS: Record<string, string> = {
@@ -50,7 +52,8 @@ export async function handleAsk(request: Request, env: Env, fetchImpl: typeof fe
 
   if (!env.GEMINI_API_KEY) return json({ error: "The assistant is not configured yet." }, 503);
   try {
-    const answer = await askGemini(parsed.value, env.GEMINI_API_KEY, env.GEMINI_MODEL || DEFAULT_MODEL, fetchImpl);
+    const models = [env.GEMINI_MODEL || DEFAULT_MODEL, env.GEMINI_FALLBACK_MODEL || DEFAULT_FALLBACK_MODEL];
+    const answer = await askGemini(parsed.value, env.GEMINI_API_KEY, models, fetchImpl);
     return json(answer);
   } catch (err) {
     console.error("ask failed", err instanceof Error ? err.message : err);
