@@ -54,10 +54,25 @@ describe("POST /api/ask", () => {
     );
     expect(res.status).toBe(200);
     expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
-      expect.stringContaining("primary"),
-      expect.stringContaining("primary"),
+      ...Array(4).fill(expect.stringContaining("primary")),
       expect.stringContaining("backup"),
     ]);
+  });
+
+  it("serves repeated first-turn questions from the cache, but never follow-ups", async () => {
+    const store = new Map<string, string>();
+    // Minimal in-memory stand-in for the two KV methods the Worker uses.
+    const ANSWERS = {
+      get: async (key: string) => (store.has(key) ? JSON.parse(store.get(key)!) : null),
+      put: async (key: string, value: string) => void store.set(key, value),
+    } as unknown as KVNamespace;
+    const fetchMock = vi.fn(async () => geminiOk());
+    const call = (body: unknown) => handleAsk(ask(body), { ...env, ANSWERS }, fetchMock as unknown as typeof fetch);
+    expect((await call({ question: "What is NOTA?" })).headers.get("X-Cache")).toBeNull();
+    const second = await call({ question: "what is  nota?" });
+    expect(second.headers.get("X-Cache")).toBe("HIT");
+    await call({ question: "What is NOTA?", history: [{ role: "user", text: "hi" }] });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it("does not retry on client errors and hides upstream errors from the client", async () => {

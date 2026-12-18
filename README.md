@@ -40,7 +40,9 @@ Browser (static HTML/CSS + vanilla ES modules, no framework)
 Cloudflare Worker (TypeScript, src/worker.ts)
    ├─ validates method, content type, body size, schema   (src/validate.ts)
    ├─ per-IP rate limit (12 requests / minute)              (src/rateLimit.ts)
-   ├─ calls Gemini with schema + system instruction         (src/gemini.ts)
+   ├─ Workers KV cache for first-turn answers (24 h)
+   ├─ calls Gemini with schema + system instruction,        (src/gemini.ts)
+   │  retries + model fallback on overload
    └─ sanitises the answer, hides upstream errors
    ▼
 Google Gemini API (generativelanguage.googleapis.com)
@@ -69,7 +71,7 @@ Semantic landmarks and headings, skip link, labelled form controls with error me
 
 ## Efficiency
 
-No front-end framework or build step: the whole UI is three small ES modules and one stylesheet. Static assets are cached at the edge with `Cache-Control`. The eligibility checker and journey need no network calls. Gemini is only called on demand, with the fast Flash-Lite model.
+No front-end framework or build step: the whole UI is three small ES modules and one stylesheet. Static assets are cached at the edge with `Cache-Control`. First-turn Gemini answers (e.g. the journey and timeline "Explain" buttons) are cached per question and language for 24 hours in Cloudflare Workers KV, so common questions are instant and do not spend Gemini quota; follow-ups with conversation history are never cached. The eligibility checker and journey need no network calls. Gemini is only called on demand, with the fast Flash-Lite model.
 
 ## Run locally
 

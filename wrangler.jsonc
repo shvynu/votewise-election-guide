@@ -8,6 +8,7 @@
     "binding": "ASSETS",
     "run_worker_first": ["/api/*"]
   },
+  "kv_namespaces": [{ "binding": "ANSWERS", "id": "26b13c284d20482fa3af52a77025bf2b" }],
   "vars": {
     "GEMINI_MODEL": "gemini-3.5-flash-lite",
     "GEMINI_FALLBACK_MODEL": "gemini-3.8-flash"

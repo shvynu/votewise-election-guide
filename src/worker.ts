@@ -1,5 +1,5 @@
 /** VoteWise Worker: serves the static app and the Gemini-backed /api/ask endpoint. */
-import { askGemini } from "./gemini";
+import { askGemini, type GuideAnswer } from "./gemini";
 import { RateLimiter } from "./rateLimit";
 import { LIMITS, validateAsk } from "./validate";
 
@@ -8,7 +8,11 @@ export interface Env {
   GEMINI_API_KEY: string;
   GEMINI_MODEL?: string;
   GEMINI_FALLBACK_MODEL?: string;
+  /** Edge cache of first-turn answers (Workers KV). */
+  ANSWERS?: KVNamespace;
 }
+
+const CACHE_TTL_SECONDS = 86_400;
 
 const DEFAULT_MODEL = "gemini-3.5-flash-lite";
 const DEFAULT_FALLBACK_MODEL = "gemini-3.8-flash";
@@ -23,6 +27,13 @@ const SECURITY_HEADERS: Record<string, string> = {
 
 export function json(body: unknown, status = 200, extra: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(body), { status, headers: { ...SECURITY_HEADERS, ...extra } });
+}
+
+/** Cache key for a first-turn question (SHA-256 keeps it short and within KV key limits). */
+async function cacheKey(question: string, language: string): Promise<string> {
+  const normalised = `${language}\n${question.toLowerCase().replace(/\s+/g, " ")}`;
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(normalised));
+  return `ask:v1:${[...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("")}`;
 }
 
 export async function handleAsk(request: Request, env: Env, fetchImpl: typeof fetch = fetch): Promise<Response> {
@@ -51,11 +62,18 @@ export async function handleAsk(request: Request, env: Env, fetchImpl: typeof fe
   if (!parsed.ok) return json({ error: parsed.error }, 400);
 
   if (!env.GEMINI_API_KEY) return json({ error: "The assistant is not configured yet." }, 503);
+  const { question, language, history } = parsed.value;
+  // Follow-ups depend on conversation history and are never cached.
+  const store = history.length === 0 ? env.ANSWERS : undefined;
+  const key = await cacheKey(question, language);
+  const hit = await store?.get<GuideAnswer>(key, "json");
+  if (hit) return json(hit, 200, { "X-Cache": "HIT" });
   try {
-    // Gemini returns transient 503s under load: retry the fast model once, then try the fallback.
+    // Gemini returns transient 503s under load: retry the fast model with backoff, then try the fallback.
     const primary = env.GEMINI_MODEL || DEFAULT_MODEL;
-    const models = [primary, primary, env.GEMINI_FALLBACK_MODEL || DEFAULT_FALLBACK_MODEL];
+    const models = [primary, primary, primary, primary, env.GEMINI_FALLBACK_MODEL || DEFAULT_FALLBACK_MODEL];
     const answer = await askGemini(parsed.value, env.GEMINI_API_KEY, models, fetchImpl);
+    await store?.put(key, JSON.stringify(answer), { expirationTtl: CACHE_TTL_SECONDS });
     return json(answer);
   } catch (err) {
     console.error("ask failed", err instanceof Error ? err.message : err);
