@@ -13,6 +13,8 @@ export interface Env {
 }
 
 const CACHE_TTL_SECONDS = 86_400;
+/** Overload errors from the fast model come back in ~1-2 s, so several retries stay well under the fallback's cost. */
+const PRIMARY_ATTEMPTS = 6;
 
 const DEFAULT_MODEL = "gemini-3.5-flash-lite";
 const DEFAULT_FALLBACK_MODEL = "gemini-3.8-flash";
@@ -71,7 +73,7 @@ export async function handleAsk(request: Request, env: Env, fetchImpl: typeof fe
   try {
     // Gemini returns transient 503s under load: retry the fast model with backoff, then try the fallback.
     const primary = env.GEMINI_MODEL || DEFAULT_MODEL;
-    const models = [primary, primary, primary, primary, env.GEMINI_FALLBACK_MODEL || DEFAULT_FALLBACK_MODEL];
+    const models = [...Array<string>(PRIMARY_ATTEMPTS).fill(primary), env.GEMINI_FALLBACK_MODEL || DEFAULT_FALLBACK_MODEL];
     const answer = await askGemini(parsed.value, env.GEMINI_API_KEY, models, fetchImpl);
     await store?.put(key, JSON.stringify(answer), { expirationTtl: CACHE_TTL_SECONDS });
     return json(answer);

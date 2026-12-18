@@ -54,7 +54,7 @@ describe("POST /api/ask", () => {
     );
     expect(res.status).toBe(200);
     expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
-      ...Array(4).fill(expect.stringContaining("primary")),
+      ...Array(6).fill(expect.stringContaining("primary")),
       expect.stringContaining("backup"),
     ]);
   });
