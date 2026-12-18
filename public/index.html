@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VoteWise — Your first vote, step by step</title>
+  <meta name="description" content="VoteWise helps first-time voters in India register, check the electoral roll, find their polling booth and understand polling day and results, with a Gemini-powered assistant in 12 languages.">
+  <meta name="theme-color" content="#0b0b0c">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/js/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="/" aria-label="VoteWise home">
+        <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24"><path d="M4 12.5 9.5 18 20 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        VoteWise
+      </a>
+      <nav aria-label="Sections">
+        <ul>
+          <li><a href="#journey">Journey</a></li>
+          <li><a href="#checker">Am I ready?</a></li>
+          <li><a href="#timeline">Timeline</a></li>
+          <li><a href="#ask">Ask</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero wrap" aria-labelledby="hero-title">
+      <p class="eyebrow">For first-time voters in India</p>
+      <h1 id="hero-title">Your first vote, step by step.</h1>
+      <p class="lede">Register, check the roll, find your booth, know what to carry and what happens on polling day — in plain language, in your language.</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="#journey">Start the journey</a>
+        <a class="btn" href="#ask">Ask a question</a>
+      </div>
+    </section>
+
+    <section id="journey" class="section wrap" aria-labelledby="journey-title">
+      <div class="section-head">
+        <h2 id="journey-title">Your voter journey</h2>
+        <p class="muted" id="journey-progress" aria-live="polite">0 of 6 steps done</p>
+      </div>
+      <div class="progress" aria-hidden="true"><span id="journey-bar"></span></div>
+      <div class="journey">
+        <div class="steps" role="tablist" aria-label="Voter journey steps" aria-orientation="vertical" id="journey-tabs"></div>
+        <div id="journey-panel" class="panel" role="tabpanel" tabindex="0"></div>
+      </div>
+    </section>
+
+    <section id="checker" class="section wrap" aria-labelledby="checker-title">
+      <div class="section-head">
+        <h2 id="checker-title">Am I ready to vote?</h2>
+        <p class="muted">Find out if you are eligible and which form you need. Nothing you enter leaves your device.</p>
+      </div>
+      <div class="grid-2">
+        <form id="checker-form" class="card" novalidate>
+          <div class="field">
+            <label for="dob">Date of birth</label>
+            <input id="dob" name="dob" type="date" required aria-describedby="checker-error">
+          </div>
+          <fieldset class="field">
+            <legend>Are you an Indian citizen?</legend>
+            <div class="choice-row">
+              <label class="choice"><input type="radio" name="citizen" value="yes" checked> Yes</label>
+              <label class="choice"><input type="radio" name="citizen" value="no"> No</label>
+            </div>
+          </fieldset>
+          <div class="field">
+            <label for="situation">Your situation</label>
+            <select id="situation" name="situation">
+              <option value="new">I have never registered</option>
+              <option value="registered">I am already registered</option>
+              <option value="moved">I moved to a new address</option>
+              <option value="correction">My details on the card are wrong</option>
+              <option value="nri">I live outside India (NRI)</option>
+            </select>
+          </div>
+          <p id="checker-error" class="error" role="alert"></p>
+          <button class="btn btn-primary" type="submit">Check my readiness</button>
+        </form>
+        <div id="checker-result" class="card result" aria-live="polite">
+          <p class="muted">Your personalised next steps will appear here.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="timeline" class="section wrap" aria-labelledby="timeline-title">
+      <div class="section-head">
+        <h2 id="timeline-title">How an election unfolds</h2>
+        <p class="muted">From the announcement to the result. Tap “Explain” for a simple walkthrough.</p>
+      </div>
+      <ol class="timeline" id="timeline-list"></ol>
+    </section>
+
+    <section id="ask" class="section wrap" aria-labelledby="ask-title">
+      <div class="section-head">
+        <h2 id="ask-title">Ask VoteWise</h2>
+        <p class="muted">Powered by Google Gemini. Nonpartisan, and always pointing you to official ECI sources.</p>
+      </div>
+      <div class="chat card">
+        <div id="chat-log" class="chat-log" role="log" aria-live="polite" aria-label="Conversation">
+          <div class="msg msg-bot">
+            <p>Namaste! Ask me anything about registering, the electoral roll, polling booths, ID documents, polling day or results.</p>
+          </div>
+        </div>
+        <div class="suggestions" id="suggestions" aria-label="Suggested questions"></div>
+        <form id="ask-form" class="ask-form">
+          <div class="ask-row">
+            <label for="language" class="sr-only">Answer language</label>
+            <select id="language" name="language" aria-label="Answer language"></select>
+            <label for="question" class="sr-only">Your question</label>
+            <textarea id="question" name="question" rows="1" maxlength="500" placeholder="e.g. I just moved to Bengaluru for college. Where do I vote?" required></textarea>
+            <button class="btn btn-primary" type="submit" id="ask-btn">Ask</button>
+          </div>
+          <p class="hint"><span id="char-count">0</span>/500 · Enter to send, Shift+Enter for a new line</p>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>VoteWise is an independent educational guide, not an official Election Commission of India service. Always confirm on <a href="https://voters.eci.gov.in/" rel="noopener" target="_blank">voters.eci.gov.in</a> or call <a href="tel:1950">1950</a>.</p>
+      <p class="muted">Built with Google Gemini on Cloudflare Workers.</p>
+    </div>
+  </footer>
+</body>
+</html>
