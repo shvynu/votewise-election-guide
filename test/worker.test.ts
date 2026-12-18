@@ -45,7 +45,7 @@ describe("POST /api/ask", () => {
     expect((await handleAsk(ask({ question: "" }), env)).status).toBe(400);
   });
 
-  it("falls back to the second model when the first is overloaded", async () => {
+  it("retries the primary model, then falls back when Gemini is overloaded", async () => {
     const fetchMock = vi.fn(async (url: string) => (url.includes("primary") ? new Response("busy", { status: 503 }) : geminiOk()));
     const res = await handleAsk(
       ask({ question: "What is NOTA?" }),
@@ -53,7 +53,11 @@ describe("POST /api/ask", () => {
       fetchMock as unknown as typeof fetch,
     );
     expect(res.status).toBe(200);
-    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([expect.stringContaining("primary"), expect.stringContaining("backup")]);
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+      expect.stringContaining("primary"),
+      expect.stringContaining("primary"),
+      expect.stringContaining("backup"),
+    ]);
   });
 
   it("does not retry on client errors and hides upstream errors from the client", async () => {

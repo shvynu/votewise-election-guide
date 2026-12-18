@@ -99,19 +99,21 @@ export function parseGeminiResponse(data: unknown): GuideAnswer | null {
 }
 
 /**
- * Asks each model in order and returns the first usable answer. A later model is only tried when
- * the previous one is overloaded, rate-limited, timed out or returned an unusable answer.
+ * Tries each model in order (a model may repeat, acting as a retry) and returns the first usable answer.
+ * The next attempt only happens, after a short backoff, when the previous one was overloaded,
+ * rate-limited, timed out or returned an unusable answer.
  */
 export async function askGemini(req: AskRequest, apiKey: string, models: string[], fetchImpl: typeof fetch = fetch): Promise<GuideAnswer> {
   const body = JSON.stringify(buildGeminiRequest(req));
   let lastError: unknown;
-  for (const model of models) {
+  for (const [attempt, model] of models.entries()) {
+    if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, 250 * attempt));
     try {
       const res = await fetchImpl(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
         body,
-        signal: AbortSignal.timeout(20_000),
+        signal: AbortSignal.timeout(15_000),
       });
       if (!res.ok) {
         lastError = new Error(`Gemini ${model} responded ${res.status}`);

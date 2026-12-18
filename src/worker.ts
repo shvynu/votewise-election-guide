@@ -52,7 +52,9 @@ export async function handleAsk(request: Request, env: Env, fetchImpl: typeof fe
 
   if (!env.GEMINI_API_KEY) return json({ error: "The assistant is not configured yet." }, 503);
   try {
-    const models = [env.GEMINI_MODEL || DEFAULT_MODEL, env.GEMINI_FALLBACK_MODEL || DEFAULT_FALLBACK_MODEL];
+    // Gemini returns transient 503s under load: retry the fast model once, then try the fallback.
+    const primary = env.GEMINI_MODEL || DEFAULT_MODEL;
+    const models = [primary, primary, env.GEMINI_FALLBACK_MODEL || DEFAULT_FALLBACK_MODEL];
     const answer = await askGemini(parsed.value, env.GEMINI_API_KEY, models, fetchImpl);
     return json(answer);
   } catch (err) {
