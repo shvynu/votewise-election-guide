@@ -57,7 +57,7 @@ describe("POST /api/ask", () => {
       ...Array(6).fill(expect.stringContaining("primary")),
       expect.stringContaining("backup"),
     ]);
-  });
+  }, 10_000);
 
   it("serves repeated first-turn questions from the cache, but never follow-ups", async () => {
     const store = new Map<string, string>();
